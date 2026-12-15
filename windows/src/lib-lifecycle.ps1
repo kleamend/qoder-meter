@@ -252,7 +252,37 @@ function Set-QmRunValue([AllowNull()][string]$Value) {
 
 function Get-QmWatchLauncherPath { return (Join-Path $script:QM_LC_STATE_DIR 'watch-hidden.vbs') }
 function Get-QmAutoStartCommand { return ('"' + (Join-Path $env:SystemRoot 'System32\wscript.exe') + '" "' + (Get-QmWatchLauncherPath) + '"') }
-function Get-QmAutoStart { return [bool]([string](Get-QmRunValue) -eq (Get-QmAutoStartCommand)) }
+
+function Get-QmStartupShortcutPath { return (Join-Path ([Environment]::GetFolderPath('Startup')) 'QoderMeter.lnk') }
+
+function Test-QmStartupShortcut {
+  try {
+    $path = Get-QmStartupShortcutPath
+    if (-not [IO.File]::Exists($path)) { return $false }
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($path)
+    return ([string]$lnk.TargetPath -ieq (Join-Path $env:SystemRoot 'System32\wscript.exe') -and [string]$lnk.Arguments -ceq ('"' + (Get-QmWatchLauncherPath) + '"'))
+  } catch { return $false }
+}
+
+function Set-QmStartupShortcut([bool]$Enabled) {
+  $path = Get-QmStartupShortcutPath
+  if ($Enabled) {
+    $shell = New-Object -ComObject WScript.Shell
+    $lnk = $shell.CreateShortcut($path)
+    $lnk.TargetPath = Join-Path $env:SystemRoot 'System32\wscript.exe'
+    $lnk.Arguments = '"' + (Get-QmWatchLauncherPath) + '"'
+    $lnk.WorkingDirectory = $env:USERPROFILE
+    $lnk.WindowStyle = 1
+    $lnk.Description = 'Qoder Meter watcher'
+    $lnk.Save()
+  } elseif ([IO.File]::Exists($path)) {
+    Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
+  }
+}
+
+# Run value can be moved into Run\LenovoDisabled by OEM startup managers; the Startup folder shortcut keeps autostart alive.
+function Get-QmAutoStart { return [bool](([string](Get-QmRunValue) -eq (Get-QmAutoStartCommand)) -or (Test-QmStartupShortcut)) }
 
 function Write-QmHiddenLauncher([string]$ScriptPath, [string]$LauncherPath) {
   $command = '"' + (Get-QmPowerShellPath) + '" -NoProfile -NonInteractive -STA -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + [IO.Path]::GetFullPath($ScriptPath) + '"'
@@ -270,10 +300,12 @@ function Set-QmAutoStart([bool]$Enabled) {
     Invoke-QmLifecycleLock {
       Write-QmHiddenLauncher $watch (Get-QmWatchLauncherPath)
       Set-QmRunValue (Get-QmAutoStartCommand)
+      Set-QmStartupShortcut $true
     }
     Start-QmWatch
   } else {
     Set-QmRunValue $null
+    Set-QmStartupShortcut $false
     # The watcher notices on its next 3-second tick; never kill by process name.
   }
 }

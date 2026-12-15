@@ -9,6 +9,7 @@
 > **CN 适配（本 fork）**：在 `chenleshu/qoder-meter` 基础上适配 **Qoder CN** 客户端（`Qoder CN.exe`，数据目录 `%APPDATA%\com.qodercn.app.stable` 与 `~/.qoder-cn`，账号接口 `https://openapi.qoder.com.cn`）。
 > - 数据目录兜底：会话 JSONL / 日志段目录在 `~/.qoder\projects` 不存在时改用 `~/.qoder-cn\projects` 与 `~/.qoder-cn\logs\sessions`（数据库与 Local Storage 的 CN 兜底沿用上游）。
 > - 进程识别：生命周期 / 自动启动 / 窗口停靠 / 「Qoder 退出时关闭」均同时识别 `Qoder CN` 进程与 `Qoder CN.exe`（安装根目录从卸载注册表项与常见位置推导，支持自定义安装盘符）。
+> - 自动启动：除 `HKCU\...\Run` 外同步维护「启动」文件夹快捷方式 `QoderMeter.lnk`；若 OEM 启动项管理（如联想电脑管家）把 Run 值移入 `Run\LenovoDisabled`，启动文件夹快捷方式仍可拉起隐藏 watcher。
 > - 账号接口：检测到 CN 版目录时使用 `https://openapi.qoder.com.cn`（CN token 在国际版 `openapi.qoder.sh` 上会返回 401 TOKEN_EXPIRE，界面显示「账号异常」）。
 > - 仅适配 Windows 端；macOS 端未改动。上游更新后需重新合入这些改动。
 
