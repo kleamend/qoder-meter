@@ -12,6 +12,8 @@ $script:QM_CACHE_READ_MS = 300000
 # 领取接口也会拒绝（500/409）。10 是桌面客户端的取值。
 $script:QM_CLIENT_TYPE = '10'
 $script:QM_API_BASE = 'https://openapi.qoder.sh'
+# CN 版客户端（com.qodercn.app.stable）走国内开放平台；其 token 在 .sh 上会返回 401 TOKEN_EXPIRE。
+if ($script:QM_DB -match 'qodercn') { $script:QM_API_BASE = 'https://openapi.qoder.com.cn' }
 $script:QM_CLAIMS_PATH = Join-Path $script:QM_SETTINGSD 'claims.json'
 $script:QM_CLAIMS_MAX = 400
 try { Add-Type -AssemblyName System.Security -ErrorAction Stop } catch { }

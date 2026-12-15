@@ -572,7 +572,7 @@ function Get-QoderWindowInfo {
    if(![QoderMeter.Native]::IsWindowVisible($h) -or [QoderMeter.Native]::IsIconic($h)){return $true}
    if([QoderMeter.Native]::GetClass($h) -ne 'Chrome_WidgetWin_1' -or [QoderMeter.Native]::GetTitle($h) -notmatch 'Qoder'){return $true}
    $procId=[uint32]0;[void][QoderMeter.Native]::GetWindowThreadProcessId($h,[ref]$procId)
-   if((Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName -notin @('Qoder','QoderCN')){return $true}
+   if((Get-Process -Id $procId -ErrorAction SilentlyContinue).ProcessName -notin @('Qoder','QoderCN','Qoder CN')){return $true}
    $r=[QoderMeter.Native]::DwmFrame($h);$ww=$r.Right-$r.Left;$hh=$r.Bottom-$r.Top
    if($ww -lt 320 -or $hh -lt 240){return $true}
    if(!$script:QoderWin -or $ww*$hh -gt $script:QoderWin.W*$script:QoderWin.H){

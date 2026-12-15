@@ -125,6 +125,47 @@ function Get-QmQoderExecutablePaths {
   # Also support portable/custom installs exposed on PATH.
   $command = Get-Command Qoder.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
   if ($command) { $command.Source }
+  # Qoder CN client (Qoder CN.exe). The install root can be custom (e.g. D:\Qoder CN),
+  # so derive it from the Qoder CN uninstall entry and common locations.
+  $cnRoots = New-Object System.Collections.Generic.List[string]
+  foreach ($regRoot in @(
+      'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+      'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+      'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+    foreach ($k in @(Get-ChildItem -LiteralPath $regRoot -ErrorAction SilentlyContinue)) {
+      $props = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+      if (-not $props -or [string]$props.DisplayName -notmatch '^Qoder CN') { continue }
+      foreach ($raw in @([string]$props.DisplayIcon, [string]$props.UninstallString)) {
+        $path = $raw.Trim()
+        if (-not $path) { continue }
+        if ($path.StartsWith('"')) {
+          $end = $path.IndexOf('"', 1)
+          if ($end -gt 1) { $path = $path.Substring(1, $end - 1) }
+        } else {
+          $sp = $path.IndexOf(' ')
+          if ($sp -gt 0) { $path = $path.Substring(0, $sp) }
+        }
+        $dir = Split-Path -Path $path -Parent
+        if ($dir -and -not $cnRoots.Contains($dir)) { [void]$cnRoots.Add($dir) }
+      }
+    }
+  }
+  foreach ($extra in @('D:\Qoder CN', (Join-Path $env:LOCALAPPDATA 'Programs\Qoder CN'), (Join-Path $env:ProgramFiles 'Qoder CN'))) {
+    if ($extra -and -not $cnRoots.Contains($extra)) { [void]$cnRoots.Add($extra) }
+  }
+  foreach ($cnRoot in $cnRoots) {
+    $cnExe = Join-Path $cnRoot 'Qoder CN.exe'
+    if ([IO.File]::Exists($cnExe)) { $cnExe }
+    $cnVersions = Join-Path $cnRoot '.qoder-versions'
+    if (Test-Path -LiteralPath $cnVersions) {
+      foreach ($cnDir in @(Get-ChildItem -LiteralPath $cnVersions -Directory -ErrorAction SilentlyContinue)) {
+        $cnVerExe = Join-Path $cnDir.FullName 'Qoder CN.exe'
+        if ([IO.File]::Exists($cnVerExe)) { $cnVerExe }
+      }
+    }
+  }
+  $cnCommand = Get-Command 'Qoder CN.exe' -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+  if ($cnCommand) { $cnCommand.Source }
 }
 
 function Select-QmQoderProcesses($Processes, [string[]]$ExecutablePaths, [int]$SessionId) {
@@ -145,7 +186,7 @@ function Select-QmQoderProcesses($Processes, [string[]]$ExecutablePaths, [int]$S
 }
 
 function Get-QmQoderProcesses {
-  $all = @(Get-CimInstance Win32_Process -Filter "Name='Qoder.exe'" -ErrorAction SilentlyContinue)
+  $all = @(Get-CimInstance Win32_Process -Filter "Name='Qoder.exe' OR Name='Qoder CN.exe'" -ErrorAction SilentlyContinue)
   return (Select-QmQoderProcesses $all @(Get-QmQoderExecutablePaths) ([Diagnostics.Process]::GetCurrentProcess().SessionId))
 }
 

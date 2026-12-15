@@ -22,6 +22,15 @@ if (-not (Test-Path $script:QM_DB)) {
   }
 }
 
+if (-not (Test-Path -LiteralPath $script:QM_PROJECTS)) {
+  # CN 版会话 JSONL 与日志段目录兜底（~/.qoder-cn）
+  $cnProjects = Join-Path $script:QM_HOME '.qoder-cn\projects'
+  if (Test-Path -LiteralPath $cnProjects) {
+    $script:QM_PROJECTS = $cnProjects
+    $script:QM_SEGROOT  = Join-Path $script:QM_HOME '.qoder-cn\logs\sessions'
+  }
+}
+
 # ---------------------------------------------------------------- json 解析器
 $script:QM_SER = $null
 if (-not ('System.Web.Script.Serialization.JavaScriptSerializer' -as [type])) {

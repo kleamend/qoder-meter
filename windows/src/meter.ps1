@@ -321,7 +321,7 @@ try{
    if(!$script:UI.dragging -and (Get-QmVisualSig) -ne $script:UI.sig){Reset-QmVisual}
    Update-QmView;Update-QmPlacement
    if($script:UI.tickNo % 10 -eq 0 -and $script:CFG.closeWithQoder){
-    if(!(Get-Process -Name Qoder,QoderCN -ErrorAction SilentlyContinue)){$script:QM_SHUTDOWN=$true;$script:UI.app.Shutdown()}
+    if(!(Get-Process -Name Qoder,QoderCN,'Qoder CN' -ErrorAction SilentlyContinue)){$script:QM_SHUTDOWN=$true;$script:UI.app.Shutdown()}
    }
    if($script:UI.tray){$text='Qoder Meter · TPS '+(Format-QmTps $script:QM_S.tps);if($text -ne $script:UI.trayTip){$script:UI.tray.Text=$text;$script:UI.trayTip=$text}}
   }catch{Write-QmLog ('tick: '+$_.Exception.Message+' '+$_.ScriptStackTrace)}
